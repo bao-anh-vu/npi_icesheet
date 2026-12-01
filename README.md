@@ -3,7 +3,7 @@
 This folder contains R code for the observing system simulation experiment (OSSE) and the real data example in the manuscript [Neural posterior inference with state-space models for calibrating ice sheet simulators](https://arxiv.org/abs/2512.09561), by Vu et al. (2025).
 
 ## Folder structure
-Each example is stored in one folder. 
+The R code for the simulation study and real data application are each stored in their respective folders, titled `sim_study` and `real_data`. There is an additional folder, `minisim`, containing a minimum working example of neural posterior inference on a linear Gaussian state-space model. 
 
 Each folder contains scripts that are numbered in sequence to produce the results of the OSSE/real data example. Each folder also contains a `source` sub-folder, which contains auxiliary R scripts needed for running the 1D Shelfy-Stream Approximation (SSA) ice sheet model.
 
