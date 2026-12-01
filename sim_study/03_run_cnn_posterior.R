@@ -35,17 +35,13 @@ rerun_cnn <- T
 sim_beds <- T
 output_var <- "all" # "all" #"bed"  # "grounding_line" # "bed"
 use_missing_pattern <- T
-# save_output <- T
 
 source("./source/create_model.R")
-# source("./source/custom_loss_function.R")
 source("./source/posterior_loss.R")
 
 ## Read data
 data_date <- "20240320"
-# arg <- commandArgs(trailingOnly = TRUE)
 sets <- 1:50 #c(1,3,5) #11:15 #6:10 #arg
-# setf <- formatC(set, width=2, flag="0")
 setsf <- paste0("sets", sets[1], "-", sets[length(sets)])
 
 
@@ -73,8 +69,8 @@ test_output <- cbind(test_data$fric_coefs, test_data$bed_coefs, test_data$ground
 
 t1 <- proc.time()
 
-# if (rerun_cnn) {
 print("Creating model...")
+
 # Create a basic model instance
 input_dim <- dim(train_data$input)[2:4]
 n_basis_funs <- dim(train_data$fric_coefs)[2]
@@ -131,7 +127,6 @@ if (rerun_cnn) {
       validation_data = list(val_input, val_output),
       callbacks = list(cp_callback)
   )
-
   
   # qsave(history, file = paste0(output_dir, "/history_", data_date, ".qs"))
 
@@ -148,7 +143,3 @@ t2 <- proc.time()
 loss_plot <- history %>%
   plot() +
   coord_cartesian(xlim = c(1, epochs))
-# ## Plot the loss
-# png(paste0("plots/posterior/loss_", data_date, ".png"))
-# print(loss_plot)
-# dev.off()

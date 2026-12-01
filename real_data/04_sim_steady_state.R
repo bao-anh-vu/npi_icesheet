@@ -58,9 +58,7 @@ flowline_dist <- sqrt((flowline$x[2:J] - flowline$x[1:(J-1)])^2 + (flowline$y[2:
 flowline_dist <- c(0, cumsum(na.omit(flowline_dist)))
 
 ## Simulate bed
-# bed_sim <- create_bed(x = flowline_dist)
-# bed_sim <- qread(file = paste0(data_dir, "training_data/bed_sim_steady_state.qs"))
-# set.seed(2025)
+
 bed_prior <- qread(file = paste0("./data/bedmap/GP_fit_exp.qs"))
 L <- t(chol(bed_prior$cov))
 
@@ -89,18 +87,7 @@ bedmachine <- bedmachine_data$bed_avg
 ## BedMap observations 
 bed_obs_df <- qread(file = paste0("./data/bedmap/bed_obs_df_all.qs"))
 
-## Plot bed
-# png(file = paste0("./plots/steady_state/bed_sim_steady_state_", data_date, ".png"), width = 800, height = 600)
-# # plot(flowline_dist/1000, bed_sim, type = "l", 
-# #     xlab = "Distance along flowline (km)", ylab = "Bed elevation (m)")
-# plot(flowline_dist/1000, t(bed_basis$fitted_values) + bed_prior$mean, col = "red", type = "l")
-# lines(flowline_dist/1000, bedmachine, col = "blue", lty = 3)
-# points(bed_obs_df$dist/1000, bed_obs_df$bed, pch = 16, cex = 0.5)
-# legend("topright", legend = c("Simulated bed", "Fitted bed basis", "Bedmachine", "Bed observations"), 
-#     col = c("black", "red", "blue", "black"), pch = c(NA, NA, NA, 16), lty = c(1, 2, 3, NA), bty = "n")
-# dev.off()
-
-## Same plot but in ggplot
+## Plot bed profile
 bed_df <- data.frame(
     dist = flowline_dist/1000,
     bed_sim = bed_sim,
@@ -135,12 +122,6 @@ dev.off()
 ## Simulate friction coefficient
 print("Simulating friction coefficient...")
 
-# L <- flowline_dist[J] - flowline_dist[1]
-# fric_sim <- create_fric_coef(flowline_dist, L) * 1e6 * (params$secpera)^params$m
-# fric.sill <- 8e-5
-# fric.nugget <- 0
-# fric.range <- 5e3
-
 if (use_prior_mean) {
     fric_sim <- rep(0.02, length(flowline_dist))    
 } else {
@@ -167,18 +148,8 @@ se_grounded <- na.omit(surf_elev_mat[, 1]) # Use surface elevation in the year 2
 H_ini <- se_grounded - bed_sim[1:length(se_grounded)]
 length_shelf <- J - length(se_grounded)
 
-# se_gl <- se_grounded[gl_ind]
-# se_shelf <- seq(from = se_gl, to = 100, length.out = length_shelf) # extend the same surface elevation at the GL to the ice shelf
-# H_shelf <- - se_shelf * (params$rho_w / (params$rho_i - params$rho_w)) # thickness at grounding line based on flotation condition
-# H_shelf <- se_shelf / (1 - params$rho_i / params$rho_w) # thickness at grounding line based on flotation condition
-# H_shelf <- - bed_sim[(gl_ind+1):J] * params$rho_w / params$rho_i #- 100 # minus an offset to satisfy flotation condition 
 H_gl <- - bed_sim[(gl_ind+1)] * params$rho_w / params$rho_i #- 100 # minus an offset to satisfy flotation condition 
-# H_shelf <- rep(500, length_shelf) 
 H_shelf <- H_gl * exp(-0.002*seq(0, length_shelf-1))
-# H_shelf <- seq(from = H_gl, to = 500, length.out = length_shelf)
-
-# thickness_at_gl <- - bed_sim[gl_ind][1] * params$rho_w / params$rho_i
-# H_shelf <- seq(thickness_at_gl - 1, 500, length.out = length_shelf)
 
 H_ini_all <- c(H_ini, H_shelf)
 
@@ -191,7 +162,6 @@ dev.off()
 
 ## Velocity
 vel_mat <- qread("./data/velocity/vel_smoothed.qs")
-# vel_mat <- qread("./data/velocity/all_velocity_arr.qs")
 years <- ncol(vel_mat)
 vel_curr <- rowMeans(vel_mat[, (years-5):years]) # average over the last 10 years
 
@@ -265,88 +235,6 @@ lines(flowline_dist/1000, steady_state$current_velocity, col = "black", lty = 1)
 legend("topleft", legend = c(paste0("Simulated steady-state"), "Observed"), 
     col = c("black", "grey"), lty = 1, bty = "n")
 dev.off()
-
-# ## Then start ``thinning'' the ice by using present-day average melt rate
-# ## Basal melt data (only available on shelves???)
-# if (use_basal_melt_data) {
-#   melt_thwaites <- qread(file = "./data/SMB/flowline_shelf_melt.qs")
-#   # qsave(flowline_shelf_melt, file = paste0(data_dir, "/SMB/flowline_shelf_melt.qs"))
-#   avg_melt_rate <- colMeans(melt_thwaites, na.rm = T)
-#   melt_nonmissing <- which(!is.na(avg_melt_rate))
-#   avg_melt_rate[1:(melt_nonmissing[1]-1)] <- -1 #seq(0, avg_melt_rate[melt_nonmissing[1]], length.out = melt_nonmissing[1]-1)
-#   avg_melt_rate[is.na(avg_melt_rate)] <- tail(avg_melt_rate[melt_nonmissing], 1) #mean(avg_melt_rate[melt_nonmissing])
-#   avg_melt_rate <- - avg_melt_rate # inverting this as eventually smb is calculated as smb - melt
-# } else {
-#   avg_melt_rate <- rep(0, J)
-# }
-# params$ab <- avg_melt_rate # melt rate (m/s)
-
-# ## Plot average melt rate
-# png(file = paste0("./plots/steady_state/avg_melt_rate_", data_date, ".png"), width = 800, height = 600)
-# plot(flowline_dist/1000, params$ab, type = "l", 
-#     xlab = "Distance along flowline (km)", ylab = "Basal melt rate (m/a)")
-# abline(v = flowline_dist[length(se_grounded)]/1000, lty = 2, col = "red")
-# dev.off()
-
-# ### Also reduce ice rigidity
-# params$B <- 1.2 * 1e6 * params$secpera^params$m
-
-# ### For this part I also add process noise
-# ### Process noise parameters (for ice thickness)
-# exp_cov <- function(d, l) {
-#   return(exp(-3 * d / l))
-# }
-
-# ones <- rep(1, length(flowline_dist))
-# D <- rdist(flowline_dist)
-# l <- 50e3
-# R <- exp_cov(D, l)
-
-# # R <- outer(ones, ones) * (1 + sqrt(3) * D / l) * exp(-sqrt(3) * D / l)
-# L <- t(chol(R))
-# L <- as(L, "dgCMatrix")
-# process_noise_info <- list(corrmat_chol = L, length_scale = l)
-
-# relax_years <- 10
-# cat("Running model for ", relax_years, "years post-steady state...")
-
-# relaxation <- solve_ssa_nl(domain = flowline_dist, 
-#                             bedrock = bed_sim, 
-#                             friction_coef = fric_sim, 
-#                             phys_params = params,
-#                             # tol = 1e-03, 
-#                             years = relax_years, #500,
-#                             steps_per_yr = 100, 
-#                             add_process_noise = F,
-#                             process_noise_info = process_noise_info,
-#                             ini_thickness = steady_state$current_thickness,
-#                             ini_velocity = steady_state$current_velocity#,
-#                             # use_relaxation = T,
-#                             # observed_thickness = H_ini_all
-#                             # relax_rate = relax_rate
-#                         )
-
-# qsave(relaxation, file = paste0(data_dir, "training_data/steady_state/steady_state_relax_", data_date, ".qs"))
-
-# png(file = paste0("./plots/steady_state/relaxation_", data_date, ".png"), width = 800, height = 600)
-
-# par(mfrow = c(2,1))
-# matplot(flowline_dist/1000, relaxation$all_top_surface, type = "l", col = "grey", ylim = c(0, 1500),
-#     xlab = "Distance along flowline (km)", ylab = "Elevation (m)", main = paste0("Relaxation year ", relax_years))
-# matlines(flowline_dist/1000, surf_elev_mat, col = "red", lty = 1)
-# lines(flowline_dist/1000, steady_state$current_top_surface, col = "salmon")
-# # lines(flowline_dist/1000, relaxation$current_top_surface, col = "red")
-# legend("topright", legend = c(paste0("Simulated (", relax_years, "years post-steady)"), "Observed"), 
-#     col = c("grey", "red"), lty = 1, bty = "n")
-
-# matplot(flowline_dist/1000, relaxation$all_velocities, type = "l", col = "grey", ylim = c(0, 4000),
-#     xlab = "Distance along flowline (km)", ylab = "Velocity (m/a)")
-# matlines(flowline_dist/1000, vel_mat, col = "red", lty = 1)
-# lines(flowline_dist/1000, steady_state$current_velocity, col = "salmon")
-# # lines(flowline_dist/1000, relaxation$current_velocity, col = "red")
-# legend("topleft", legend = c("Simulated (20 year post-steady)", "Observed"), 
-#     col = c("grey", "red"), lty = 1, bty = "n")
-# dev.off()
 
 
 

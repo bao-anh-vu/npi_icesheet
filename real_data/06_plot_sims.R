@@ -2,17 +2,10 @@ setwd("~/SSA_model/CNN/real_data/")
 
 rm(list = ls())
 
-# library(parallel)
-# library(Matrix)
-# library(R.utils)
-# library(fields)
 library(dplyr)
-# library(matrixStats) # for the rowMaxs() function
-# library(mvtnorm)
 library(abind)
 library(ggplot2)
 library(gridExtra)
-# library(FRK)
 library(qs)
 
 ## Flags
@@ -210,11 +203,6 @@ grid.arrange(grobs = plots, layout_matrix = matrix(1:(nsamples*4), 4, nsamples))
 dev.off()
 
 
-# png(file = paste0("./plots/cnn/test.png"))
-# matplot(surface_obs_arr[2,,,1], type = "l", col = "grey")
-# matlines(surf_elev_mat, col = "red")
-# dev.off()
-
 ## Hovmoller plots of real data
 
 vel_mat <- vel_mat * vel_missing_pattern
@@ -231,22 +219,6 @@ se_df <- data.frame(
     year = rep(1:years, each = J),
     se = as.vector(surf_elev_mat)
 )
-
-# velocities_df <- velocities_df %>% mutate(nonmissing = ifelse(is.na(vel_mat), 0, 1))
-# se_df <- se_df %>% mutate(nonmissing = ifelse(is.na(surf_elev_mat), 0, 1))
-
-# vel_mp_plot <- ggplot(velocities_df) +
-#     geom_tile(aes(x = gridpt, y = year, fill = factor(nonmissing))) +
-#     # scale_fill_distiller(palette = "BuPu", direction = 1) +
-#     theme_bw() +
-#     # scale_y_discrete(limits=rev) +
-#     labs(x = "Grid Point", y = "Year", fill = "Non-missing") +
-#     ggtitle("Thwaites Glacier Velocity Over Time") +
-#     theme(plot.title = element_text(hjust = 0.5))
-
-# png("./plots/cnn/input/real_vel_hovmoller.png", width = 800, height = 600)
-# print(vel_mp_plot)
-# dev.off()
 
 ## Plot actual velocity data with missing pattern overlay
 vel_masked_plot <- ggplot(velocities_df) +

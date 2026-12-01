@@ -16,13 +16,10 @@ library(R.utils)
 library(mvtnorm)
 library(abind)
 library(parallel)
-# library(mgcv)
 library(FRK)
 # library(patchwork)
 
-# source("./source/sim_params.R")
 source("./source/sim_obs.R")
-# source("./source/simulate_bed.R")
 source("./source/simulate_friction.R")
 source("./source/fit_basis.R")
 source("./source/solve_ssa_nl_relax.R")
@@ -61,42 +58,6 @@ gl <- domain[gl_pos$ind] / 1e3
 gl_ind <- gl_pos$ind
 
 # Physical params
-
-# params <- list(
-#     secpera = 31556926, # seconds per annum
-#     n = 3.0, # exponent in Glen's flow law
-#     rho_i = 917.0, # ice density
-#     rho_w = 1028.0, # sea water density
-#     g = 9.81 # gravity constant
-#     # A = 4.227e-25, #1.4579e-25, # flow rate parameter
-# )
-
-# params$m <- 1 / params$n
-# params$B <- 0.6 * 1e6 * params$secpera^params$m
-# params$A <- params$B^(-params$n)
-
-# ## SMB data
-# smb_data_racmo <- qread(file = paste0("./data/SMB/flowline_landice_smb.qs")) ## from 1979 to 2016
-# smb_avg <- colMeans(smb_data_racmo, na.rm = T)
-# params$as <- smb_avg # surface accumulation rate (m/s)
-
-# if (use_basal_melt_data) {
-#     melt_thwaites <- qread(file = "./data/SMB/flowline_shelf_melt.qs")
-#     avg_melt_rate <- colMeans(melt_thwaites, na.rm = T)
-#     # melt_nonmissing <- which(!is.na(avg_melt_rate))
-#     # avg_melt_rate[1:(melt_nonmissing[1] - 1)] <- -0.1 # seq(0, avg_melt_rate[melt_nonmissing[1]], length.out = melt_nonmissing[1]-1)
-#     # avg_melt_rate[is.na(avg_melt_rate)] <- tail(avg_melt_rate[melt_nonmissing], 1) # mean(avg_melt_rate[melt_nonmissing])
-#     # avg_melt_rate <- -avg_melt_rate # inverting this as eventually smb is calculated as smb - melt
-
-#     avg_melt_shelf <- mean(melt_thwaites, na.rm = T)
-#     # avg_melt_rate <- rep(-0.1, J)
-#     avg_melt_rate <- rep(0, J)
-#     avg_melt_rate[gl_ind:J] <- -avg_melt_shelf # extra minus sign here as the melt rate in my model has the opposite sign as what is in the data
-# } else { ## assume no melt
-#     avg_melt_rate <- rep(0, J)
-# }
-# params$ab <- avg_melt_rate # melt rate (m/s)
-
 params <- qread(file = paste0("./data/training_data/phys_params_", data_date, ".qs"))
 
 ## Bed observations
@@ -540,9 +501,6 @@ if (avg_over_time) {
     avg_se_discr <- rowMeans(se_discr_mat, na.rm = T)
     avg_vel_discr <- rowMeans(vel_discr_mat, na.rm = T)
 
-    # avg_se_discr_sub <- rowMeans(se_discr_mat_sub, na.rm = T)
-    # avg_vel_discr_sub <- rowMeans(vel_discr_mat_sub, na.rm = T)
-
     if (fit_spline) {
         ## Fit a spline through the avg discrepancy
         library(mgcv)
@@ -572,8 +530,6 @@ if (avg_over_time) {
 
         avg_se_discr[!is.na(avg_se_discr)] <- se_discr_smooth[!is.na(avg_se_discr)]
         avg_vel_discr[!is.na(avg_vel_discr)] <- vel_discr_smooth[!is.na(avg_vel_discr)]
-        # se_discr_smooth[is.na(avg_se_discr)] <- NA
-        # vel_discr_smooth[is.na(avg_vel_discr)] <- NA
         # qsave(se_discr_mat, file = paste0(data_dir, "discrepancy/", setsf, "/se_discr_smooth_", data_date, ".qs"))
         # qsave(vel_discr_mat, file = paste0(data_dir, "discrepancy/", setsf, "/vel_discr_smooth_", data_date, ".qs"))
     }
@@ -674,14 +630,6 @@ for (s in 1:nsims_plot) {
     # )
   
   # Combine
-  # p_final <- p1 + p_zoom
-    # inset_element(
-    #   p_zoom,
-    #   left = 0.55,
-    #   bottom = 0.08,
-    #   right = 0.98,
-    #   top = 0.45
-    # )
   
   # --- Velocity panel ---
   p2 <- ggplot() +
@@ -740,74 +688,4 @@ grid.arrange(grobs = c(adj_vel_sim_plots, adj_vel_sim_plots_zoom),
              layout_matrix = matrix(1:(nsims_plot * 2), nsims_plot, 2))
 dev.off()
 
-# ## Plot adjusted obs by year
-# se_sims_yr <- lapply(se_sims, function(M) M[, yr])
-# vel_sims_yr <- lapply(vel_sims, function(M) M[, yr])
-# se_sims_mat <- do.call(cbind, se_sims_yr)
-# vel_sims_mat <- do.call(cbind, vel_sims_yr)
-# nsims_plot <- 10
-# png(file = paste0("./plots/discr/adjusted_obs_by_year_", data_date, ".png"), 
-#         width = 1500, height = 550 * nsims_plot, res = 300)
-#         par(mfrow = c(years, 2))
-
-# for (yr in 1:years) {
-    
-#         matplot(domain[plot_range] / 1000, se_sims_mat[plot_range, 1:nsims_plot],
-#             type = "l", col = "grey", lwd = 1.5, lty = 1,
-#             ylim = c(0, 1600),
-#             xlab = "Distance along flowline (km)", ylab = "Surface elevation (m)") #,
-#             # main = paste0("(Adjusted) observed vs simulated surface elevation - Year ", yr)
-        
-#         matlines(domain[plot_range] / 1000, (surf_elev_mat - se_discr_mat)[plot_range, yr],
-#             type = "l", col = "salmon", lwd = 1.5, lty = 1
-#         )
-
-#         matplot(domain[plot_range] / 1000, vel_sims_mat[plot_range, 1:nsims_plot],
-#             type = "l", col = "grey", lwd = 1.5, lty = 1,
-#             ylim = c(0, 4000),
-#             xlab = "Distance along flowline (km)", ylab = "Velocity (m/yr)") #,
-#             # main = paste0("(Adjusted) observed vs simulated velocity - Year ", yr)
-        
-#         matlines(domain[plot_range] / 1000, (vel_mat - vel_discr_mat)[plot_range, yr],
-#             type = "l", col = "salmon", lwd = 1.5, lty = 1
-#         )
-    
-# }
-# dev.off()
-#_____________________
-## From each simulation, extract the first year in se_sims and vel_sims
-# se_sims_ls <- list()
-# vel_sims_ls <- list()
-# for (yr in 1:years) {
-
-#     ## Turn into dataframe with year column
-#     se_sims_df <- do.call(cbind, se_sims_yr)
-#     vel_sims_df <- do.call(cbind, vel_sims_yr)
-#     se_sims_df <- as.data.frame(se_sims_df)
-#     vel_sims_df <- as.data.frame(vel_sims_df)
-#     se_sims_df %>% mutate(
-#         distance = domain,
-#         year = yr
-#     ) 
-#     vel_sims_df %>% mutate(
-#         distance = domain,
-#         year = yr
-#     )
-#     se_sims_ls[[yr]] <- se_sims_df
-#     vel_sims_ls[[yr]] <- vel_sims_df
-# }
-
-# se_sims_df <- bind_rows(se_sims_ls)
-# vel_sims_df <- bind_rows(vel_sims_ls)
-
-# ## Do panel plot of adjusted observed vs simulated for each year
-# # library(ggplot2)
-# # library(tidyr)
-# library(reshape2)
-# se_sims_melt <- melt(se_sims_df, id.vars = c("distance", "year"), variable.name = "simulation", value.name = "surface_elev")
-# vel_sims_melt <- melt(vel_sims_df, id.vars = c("distance", "year"), variable.name = "simulation", value.name = "velocity")
-
-## Plot simulated vs observed - discrepancy in one plot
-# png(file = paste0("./plots/discr/first_year_adjusted_obs_", data_date, ".png"), 
-#     width = 1500, height = 550 * nsims_plot, res = 300)
 

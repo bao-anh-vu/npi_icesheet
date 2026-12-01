@@ -26,8 +26,6 @@ library(FRK)
 library(qs)
 # library(mgcv)
 
-# source("./source/sim_params.R")
-# source("./source/run_sims.R")
 source("./source/sim_obs.R")
 source("./source/cond_sim_gp.R")
 source("./source/get_ini_thickness.R")
@@ -35,7 +33,6 @@ source("./source/process_sim_results.R")
 source("./source/fit_basis.R")
 source("./source/surface_elev.R")
 source("./source/create_params.R")
-# source("./source/create_ref.R")
 source("./source/solve_ssa_nl_relax.R")
 source("./source/solve_velocity_azm.R")
 source("./source/solve_thickness.R")
@@ -46,11 +43,8 @@ source("./source/azm_cond_sim.R")
 
 ## Some flags
 regenerate_sims <- T
-# refit_basis <- T
 save_sims <- T
-# log_transform <- T
 use_basal_melt_data <- T
-# constrain_gl <- F
 use_relaxation <- F # whether to use relaxation towards observed thickness in the simulations
 warmup <- 5 # 1 # how many years after steady-state to ignore (to let the model get used to new parameters) before collecting data
 
@@ -81,15 +75,9 @@ params$m <- 1 / params$n
 params$B <- 0.6 * 1e6 * params$secpera^params$m
 params$A <- params$B^(-params$n)
 
-# 0. Load ice sheet at steady state
-# ssa_steady <- qread(file = paste0(train_data_dir, "/steady_state/steady_state_", data_date, ".qs"))
-# domain <- ssa_steady$domain
-# J <- length(domain)
-
 # Flowline info
 flowline <- qread(paste0("./data/flowline_regrid.qs"))
 J <- nrow(flowline) # number of grid points
-# flowline <- flowline[1:J, ]
 flowline_dist <- sqrt((flowline$x[2:J] - flowline$x[1:(J-1)])^2 + (flowline$y[2:J] - flowline$y[1:(J-1)])^2)
 domain <- c(0, cumsum(na.omit(flowline_dist)))
 
@@ -104,11 +92,6 @@ params$as <- smb_avg # surface accumulation rate (m/s)
 
 if (use_basal_melt_data) {
     melt_thwaites <- qread(file = "./data/SMB/flowline_shelf_melt.qs")
-    # avg_melt_rate <- colMeans(melt_thwaites, na.rm = T)
-    # melt_nonmissing <- which(!is.na(avg_melt_rate))
-    # avg_melt_rate[1:(melt_nonmissing[1] - 1)] <- -1 # seq(0, avg_melt_rate[melt_nonmissing[1]], length.out = melt_nonmissing[1]-1)
-    # avg_melt_rate[is.na(avg_melt_rate)] <- tail(avg_melt_rate[melt_nonmissing], 1) # mean(avg_melt_rate[melt_nonmissing])
-    # avg_melt_rate <- -avg_melt_rate # inverting this as eventually smb is calculated as smb - melt
 
     avg_melt_shelf <- mean(melt_thwaites, na.rm = T)
     avg_melt_rate <- rep(0, J)
@@ -169,23 +152,8 @@ vel_err_sd <- as.vector(vel_err_smooth) / 3 # assume sd is 1/3 the smoothed erro
 # qsave(vel_err_sd, file = paste0("./data/velocity/vel_err_sd_", data_date, ".qs"))
 
 # 0. Read bed observations
-# bed_obs_df <- qread(file = paste0("./data/bed_obs_df.qs"))
-# bed_obs_chosen <- bed_obs_df[bed_obs_df$chosen == 1, ]
 bed_obs_df <- qread(file = paste0("./data/bedmap/bed_obs_df_all.qs"))
 bed_obs_chosen <- bed_obs_df
-
-# if (constrain_gl) {
-#   ## Impose an exta condition at GL: bed = surface elevation / (rho_w/rho_i + 1)
-
-#   steady_se <- ssa_steady$current_top_surface
-#   steady_gl <- ssa_steady$grounding_line[length(ssa_steady$grounding_line)]
-#   gl_ind <- sum(domain/1e3 < steady_gl)
-#   bed_gl <- steady_se[gl_ind] / (1 - params$rho_w / params$rho_i)
-#   bed_gl_df <- data.frame(ind = gl_ind, loc = domain[gl_ind], bed_elev = bed_gl, bed_sd = 0, interval = NA, chosen = 1)
-#   bed_obs_df <- rbind(bed_obs_df, bed_gl_df) %>% arrange(ind)
-# }
-# bed_obs_chosen <- bed_obs_df[bed_obs_df$chosen == 1, ]
-# bed_obs_val <- bed_obs_df[bed_obs_df$chosen == 0, ]
 
 ## Bedmachine data to compare
 bedmachine_data <- qread(paste0("./data/bedmachine/flowline_bedmachine.qs"))
@@ -213,40 +181,14 @@ for (i in 1:length(sets)) {
     setf <- formatC(sets[i], width = 2, flag = "0")
     cat("Generating set", set, "\n")
 
-    ## Simulate bed and friction
-    # sim_param_output <- sim_params(
-    #   nsims = N, domain = ssa_steady$domain,
-    #   bed_obs = bed_obs_df[bed_obs_df$chosen == 1, ]
-    # )
-
     print("Simulating friction coefficient...")
-
-    # fric.sill <- 8e-5
-    # fric.nugget <- 0
-    # fric.range <- 6e3
 
     fric_sims <- simulate_friction2(
         nsim = N, domain = domain
     ) # ,
-    #     sill = fric.sill, nugget = fric.nugget,
-    #     range = fric.range
-    # )
-
-    # simulated_friction <- simulated_friction / fric_scale
-    # sim_fric_list <- lapply(1:N, function(c) simulated_friction[, c])
 
     ## Simulate beds
     print("Simulating beds...")
-
-    # bed.sill <- 10e3
-    # bed.range <- 50e3
-    # bed.nugget <- 0 #200
-    # bed_sim_output <- simulate_bed(N, domain = domain,
-    #                         obs_locations = bed_obs_chosen$ind,
-    #                         obs = bed_obs_chosen$bed_elev) #,
-
-    # bed_sims <- bed_sim_output$sims
-    # bed_mean <- bed_sim_output$mean
 
     u_mat <- matrix(rnorm(nrow(L) * N), nrow = nrow(L), ncol = N)
     bed_sims <- mean_mat + L %*% u_mat # rnorm(nrow(L) * N)
@@ -261,12 +203,8 @@ for (i in 1:length(sets)) {
     abline(v = domain[gl_ind], lty = 2)
     dev.off()
 
-    # if (save_sims) {
     qsave(bed_sims, file = paste0(train_data_dir, "/bed_sims_", setf, "_", data_date, ".qs"))
     qsave(fric_sims, file = paste0(train_data_dir, "/fric_sims_", setf, "_", data_date, ".qs"))
-    # }
-
-    # setf <- formatC(set, width = 2, flag = "0")
 
     # ## Plot conditional bed simulations
     bed_sims_df <- data.frame(
@@ -302,20 +240,6 @@ for (i in 1:length(sets)) {
     dev.off()
     # }
 
-
-
-    ## Fit basis functions to the simulated bed and friction
-    # for (i in 1:length(sets)) {
-    # set <- sets[i]
-    # cat("Fitting basis functions for set", set, "\n")
-    # setf <- formatC(set, width = 2, flag = "0")
-
-    # bed_sims <- bed_sim_list[[i]]
-    # fric_sims <- fric_sim_list[[i]]
-
-    # bed_sims <- qread(file = paste0(train_data_dir, "/bed_sims_", setf, "_", data_date, ".qs"))
-    # fric_sims <- qread(file = paste0(train_data_dir, "/fric_sims_", setf, "_", data_date, ".qs"))
-
     ## Fit basis to log(friction)
 
     friction_basis <- fit_friction_basis(
@@ -327,10 +251,6 @@ for (i in 1:length(sets)) {
     )
 
     ## De-mean the bedrock
-    ## Replicate the mean bed into a matrix so it's easy to subtract from each bed simulation
-    # N <- ncol(bed_sims)
-    # mean_mat <- matrix(rep(bed_mean, N), nrow = J, ncol = N)
-
     bed_arr_demean <- bed_sims - mean_mat
 
     ## Fit basis to de-meaned bedrock
@@ -422,9 +342,6 @@ for (i in 1:length(sets)) {
 
 t2 <- proc.time()
 print(t2 - t1)
-# true_vels <- qread(file = paste0("data/training_data/true_velocities_02_", data_date, ".qs"))
-
-## Then fit basis functions separately in another file
 
 ########################################
 ##          Plot simulations          ##
@@ -439,19 +356,6 @@ gl_arr <- qread(file = paste0(train_data_dir, "/gl_arr_", setf, "_", data_date, 
 
 friction_arr <- qread(file = paste0(train_data_dir, "/friction_arr_", setf, "_", data_date, ".qs"))
 bed_arr <- qread(file = paste0(train_data_dir, "/bed_arr_", setf, "_", data_date, ".qs"))
-
-# ## Fitted friction and bed
-# friction_basis <- qread(file = paste0(train_data_dir, "/friction_basis_", setf, "_", data_date, ".qs"))
-# friction_arr <- friction_basis$true_vals
-# fitted_friction <- friction_basis$fitted_values
-
-# bed_basis <- qread(file = paste0(train_data_dir, "/bed_basis_", setf, "_", data_date, ".qs"))
-# bed_arr <- bed_basis$true_vals #+ bed_mean_mat
-# bed_mean <- bed_basis$mean
-# fitted_bed <- bed_basis$fitted_values
-
-# fitted_friction <- fitted_friction[-bad_sims, ]
-# fitted_bed <- fitted_bed[-bad_sims, ]
 
 ## Plot surface observations for a simulation
 png("plots/cnn/input/surface_obs_sim.png", width = 6, height = 8, units = "in", res = 300)
@@ -527,14 +431,7 @@ for (s in 1:nsamples) {
         scale_fill_distiller(palette = "Reds", direction = 1) +
         labs(fill = bquote("Velocity (m" ~ a^-1 ~ ")"))
 
-
-    # if (log_transform) {
-    #   # fitted_fric_sim <- exp(fitted_friction[sim, 1:gl])
-    #   friction_sim <- exp(friction_arr[sim, 1:gl])
-    # } else {
-    # fitted_fric_sim <- fitted_friction[sim, 1:gl]
     friction_sim <- friction_arr[sim, 1:gl]
-    # }
 
     df <- data.frame(
         domain = domain[1:gl] / 1000, friction = friction_sim # ,
@@ -577,7 +474,3 @@ png(
 grid.arrange(grobs = plots, nrow = nsamples, ncol = 4)
 dev.off()
 
-# png(file = paste0("./plots/cnn/test.png"))
-# matplot(surface_obs_arr[2,,,1], type = "l", col = "grey")
-# matlines(surf_elev_mat, col = "red")
-# dev.off()

@@ -18,13 +18,11 @@ library(matrixStats) # for the rowMaxs() function
 library(mvtnorm)
 library(abind)
 library(ggplot2)
-# library("plotly")
 library(gridExtra)
 library(FRK)
 library(qs)
 
 source("./source/sim_params.R")
-# source("./source/run_sims.R")
 source("./source/sim_obs.R")
 source("./source/process_sim_results.R")
 source("./source/fit_basis.R")
@@ -42,10 +40,8 @@ source("./source/azm_cond_sim.R")
 ## Some flags
 regenerate_sims <- F
 reprocess_sim_results <- F
-# refit_basis <- T
 save_sims <- F
 log_transform <- T
-# sim_beds <- T
 
 train_data_dir <- "./training_data"
 
@@ -54,10 +50,8 @@ data_date <- "20240320" # "20220329"
 N <- 1000 # number of simulations per set
 warmup <- 0
 years <- 20 + warmup
-sets <- 1#:10 #11:20
+sets <- 1
 setf <- paste0("sets", sets[1], "-", sets[length(sets)])
-
-# set <- 1 #commandArgs(trailingOnly = TRUE)
 
 nbasis <- 150
 
@@ -130,10 +124,7 @@ if (regenerate_sims) {
       lengthscale = 8e3
     )
 
-
-
     png(file = paste0("./plots/temp/friction_basis_", setf, "_", data_date, ".png"), width = 800, height = 800)
-    # matplot(t(friction_basis$basis_coefs), type = "l")
     plot_domain <- 1:2001 #1000
     plot(friction_basis$true_vals[1, plot_domain], type = "l")
     lines(friction_basis$fitted_values[1, plot_domain], col  = "red")
@@ -200,28 +191,7 @@ if (regenerate_sims) {
     }
   }
 
-} else {
-
-
-  # sim_results_list <- mclapply(sets, function(set) {
-  #   setf <- formatC(set, width = 2, flag = "0")
-  #   sim_results <- qread(file = paste0(train_data_dir, "/sim_results_", setf, "_", data_date, ".qs"))
-  # }, mc.cores = 10L)
-  #   # sim_results_list[[i]] <- sim_results
-    
-  # flags <- lapply(sim_results_list, function(sim_results) {
-
-  #   if (length(sim_results$errors) > 0) {
-  #     flag <- 1
-  #   } else {
-  #     flag <- 0
-  #   }
-
-  #   return(flag)
-  #   }
-  # )
-
-}
+} 
 
 ##########################################
 ##      Process simulation results      ##
@@ -264,12 +234,6 @@ if (reprocess_sim_results) {
     gl_arr_s <- generated_data$gl_arr
     bed_arr_s <- generated_data$bed_arr
 
-    ## Should scale the friction values here
-    # friction_arr_s <- friction_arr_s/fric_scale
-
-    # ## Basis function representation of the friction coefficients
-    # fitted_friction_s <- fit_basis(nbasis = nbasis, domain = domain, friction_arr = friction_arr_s)
-
     if (save_sims) {
       setf <- formatC(set, width = 2, flag = "0")
       # qsave(friction_basis, file = paste0(train_data_dir, "/friction_basis_", setf, "_", data_date, ".qs"))
@@ -304,11 +268,8 @@ gl_arr <- qread(file = paste0(train_data_dir, "/gl_arr_", setf, "_", data_date, 
 
 ## Fitted friction and bed
 friction_basis <- qread(file = paste0(train_data_dir, "/friction_basis_", setf, "_", data_date, ".qs"))
-# bed_basis <- readRDS(file = paste0(train_data_dir, "/bed_basis_", setf, "_", data_date, ".rds"))
-
 bed_basis <- qread(file = paste0(train_data_dir, "/bed_basis_", setf, "_", data_date, ".qs"))
-# bed_arr <- bed_data$basis$fitted_values
-# bed_basis <- bed_data$basis
+
 
 friction_arr <- friction_basis$true_vals
 fitted_friction <- friction_basis$fitted_values
@@ -326,7 +287,6 @@ dev.off()
 ## Hovmoller plots of surface elevation and velocity
 plots <- list()
 
-#nsamples <- 2
 sims <- 1:2 #sample(1:N, size = nsamples)
 
 space <- domain / 1000
@@ -343,18 +303,13 @@ gl <- ceiling(gl_arr[1, 1] / (domain[length(domain)] / 1000) * length(domain))
 for (s in 1:nsamples) {
   sim <- sims[[s]]
   ind <- inds[s, ]
-  # print(ind)
-  # thickness_velocity_arr <- sim_results[[s]]$thickness_velocity_arr
-  # thickness <- thickness_velocity_arr[sim,,,1]
-  # velocity <- thickness_velocity_arr[sim,,,2]
+  
   surface_elev <- surface_obs_arr[sim, , time, 1]
   velocity <- surface_obs_arr[sim, , time, 2]
-  # grid_test$thickness <- as.vector(thickness)
+
   grid_test$surface_elev <- as.vector(surface_elev)
   grid_test$velocity <- as.vector(velocity)
 
-  # thickness_plot <- ggplot(grid_test) +
-  # geom_tile(aes(space, time, fill = thickness)) +
   surface_elev_plot <- ggplot(grid_test) +
     geom_tile(aes(space, time, fill = surface_elev)) +
     scale_y_reverse(

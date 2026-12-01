@@ -13,6 +13,7 @@ cov_fun <- "exp" # or "rbf"
 use_bed_data <- T
 
 if (use_bed_data) {
+  
   ## Flowline
   flowline <- qread(paste0("./data/flowline_regrid.qs"))
   J <- nrow(flowline)
@@ -30,24 +31,21 @@ if (use_bed_data) {
   bed_df <- data.frame(ind = 1:J, loc = flowline_dist, bed_elev = bed, bed_sd = bed_sd)
   bed_obs_df <- bed_df %>% filter(!is.na(bed_elev) & !is.na(bed_sd)) # %>% pull(ind)
 
-qsave(bed_obs_df, file = "./data/bedmap/bed_obs_df_all.qs")
+  qsave(bed_obs_df, file = "./data/bedmap/bed_obs_df_all.qs")
 
   x <- bed_obs_df$loc
   y <- bed_obs_df$bed_elev
   xgrid <- bed_df$loc # seq(0, 1, length.out = 200)
 
-## Initial params for optim
-sigma <- as.numeric(bed_obs_df$bed_sd)
-  if (cov_fun == "exp") {
-    init_params <- log(c(s = 1, ls = 20e3)) #, sigma = 10))
+  ## Initial params for optim
+  sigma <- as.numeric(bed_obs_df$bed_sd)
+    if (cov_fun == "exp") {
+      init_params <- log(c(s = 1, ls = 20e3)) #, sigma = 10))
+    } else {
+      init_params <- log(c(s = 100, ls = 10e3)) #, sigma = 10))
+    }
   } else {
-    init_params <- log(c(s = 100, ls = 10e3)) #, sigma = 10))
-  }
-} else {
-  # Training data
-  # x <- c(0, 0.25, 0.5, 0.75, 0.8, 1)
-  # y <- c(0.1, 0.5, 0.9, 0.6, 0.5, 0.2)
-
+  
   # set.seed(2025)
   x <- seq(0, 1, length.out = 10)
   y <- rnorm(length(x), sd = 1)
@@ -80,13 +78,6 @@ exp_kernel <- function(si, sj, s, lengthscale) {
 
 # --- RBF kernel ---
 rbf_kernel <- function(x1, x2, s, lengthscale) {
-  # X1 <- matrix(x1, ncol = 1)
-  # X2 <- matrix(x2, ncol = 1)
-  # d2 <- as.matrix(dist(rbind(X1, X2)))^2
-  # n1 <- nrow(X1)
-  # n2 <- nrow(X2)
-  # d2_block <- d2[1:n1, (n1 + 1):(n1 + n2)]
-  # cov <- s^2 * exp(-0.5 * d2_block / (lengthscale^2))
   
   d <- rdist(x1, x2)
   cov <- s^2 * exp(-0.5 * (d / lengthscale)^2)
@@ -100,10 +91,6 @@ chol_solve <- function(Sigma, b) {
   w <- forwardsolve(t(R), b)
   backsolve(R, w)
 }
-# chol_logdet <- function(Sigma) {
-#   R <- chol(Sigma)
-#   2 * sum(log(diag(R)))
-# }
 
 # --- Negative log marginal likelihood ---
 neg_log_marginal <- function(params, sigma, cov_fun, X, y, H) {
@@ -172,8 +159,6 @@ Sinv_H <- chol_solve(Sigma, H)
 A <- t(H) %*% Sinv_H
 beta_hat <- solve(A, t(H) %*% Sinv_y) # (H^T Sigma^{-1} H)^{-1} H^T Sigma^{-1} y
 cat("Estimated mean (beta0):", beta_hat, "\n")
-
-# A_inv <- solve(A)
 
 # --- Prediction function ---
 predict_gp <- function(xstar, x, cov_fun = "exp", beta_hat, s, ls, sigma) {

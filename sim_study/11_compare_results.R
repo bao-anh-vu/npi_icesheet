@@ -4,7 +4,7 @@ library(ggplot2)
 library(mvtnorm)
 library(qs)
 
-setwd("/home/babv971/SSA_model/CNN/sim_study/")
+setwd("~/SSA_model/CNN/sim_study/")
 rm(list = ls())
 
 source("./source/surface_elev.R")
@@ -125,9 +125,6 @@ enkfsa.velocity <- lapply(enkfsa.velocity, as.matrix)
 #############################
 ##    Plotting results     ## 
 #############################
-
-# palette.colors(palette = "ggplot2")
-# #00BFC4 # teal
 
 if (use_missing_pattern) {
     plot_dir <- paste0("./plots/combined/missing/sample", sample_ind)
@@ -441,16 +438,6 @@ if (plot_friction) {
             fill = "red", alpha = 0.2
         ) +
         theme_bw() +
-        # geom_line(data = friction.df, aes(domain, cnn_s1), colour = "red", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, cnn_s2), colour = "red", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, cnn_s3), colour = "red", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, cnn_s4), colour = "red", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, cnn_s5), colour = "red", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, enkf_s1), colour = "#00BFC4", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, enkf_s2), colour = "#00BFC4", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, enkf_s3), colour = "#00BFC4", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, enkf_s4), colour = "#00BFC4", alpha = 0.2, lwd = 0.4) +
-        # geom_line(data = friction.df, aes(domain, enkf_s5), colour = "#00BFC4", alpha = 0.2, lwd = 0.4) +
         geom_line(data = true_fric.df, aes(domain, fric)) +
         geom_line(data = friction.df, aes(domain, enkfsa_mean), colour = "#00BFC4") +
         geom_line(data = friction.df, aes(domain, cnn_mean), colour = "red") +
@@ -461,12 +448,6 @@ if (plot_friction) {
         xlab("Domain (km)") +
         ylab(bquote("Friction (MPa m"^{-1/3}~"yr"^{1/3}~")"))
         
-        # ggtitle(title) +
-        # theme(plot.title = element_text(
-        #     hjust = 0.95, vjust = 0.5, face = "bold",
-        #     margin = margin(t = 20, b = -30)
-        # ))
-
     png(paste0(plot_dir, "/friction_enkf_s", sample_ind, ".png"), width = 2000, height = 1000, res = 300)
     print(friction_plot)
     # grid.arrange(grobs = vel_plots, ncol = 2)

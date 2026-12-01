@@ -1,40 +1,10 @@
-## Approximate the area of ice using quadrature
+## Approximate the area (volume) of ice above flotation using quadrature
+
 setwd("~/SSA_model/CNN/real_data/")
 
 library(qs)
 library(ggplot2)
 
-## Toy example to test quadrature methods
-
-# # Example: area between two curves using trapezoidal integration
-
-# # Generate a regular grid
-# x <- seq(0, 2 * pi, length.out = 200)
-
-# # Define two curves
-# y1 <- sin(x)
-# y2 <- cos(x)
-
-# # Compute the difference between curves
-# diff_y <- abs(y2 - y1)
-
-# # Compute area using the trapezoidal rule
-# # trapezoidal rule: sum((y[i] + y[i+1])/2 * dx)
-# dx <- diff(x)[1]  # uniform grid spacing
-# area <- sum((diff_y[-1] + diff_y[-length(diff_y)]) / 2) * dx
-
-# cat("Approximate area between curves:", area, "\n")
-
-# # Optional: visualize
-# png("./plots/temp/area_between_curves.png", width = 800, height = 600)
-# plot(x, y1, type = "l", col = "blue", lwd = 2, ylim = c(-1, 1))
-# lines(x, y2, col = "red", lwd = 2)
-# polygon(c(x, rev(x)), c(y1, rev(y2)), col = rgb(0.2, 0.7, 0.9, 0.3), border = NA)
-# legend("topright", legend = c("y1 = sin(x)", "y2 = cos(x)"), col = c("blue", "red"), lwd = 2)
-
-# dev.off()
-
-## Now do the same but for bed and posterior predicted elevation data
 
 data_date <- "20241111" # "20241103"
 sets <- 1:50 
@@ -105,12 +75,6 @@ quadrature <- function(dx, y1, y2) {
 calc_vaf <- function(dx, bed, se, rho_i = 917, rho_w = 1028) {
     # Compute the difference between curves
     h <- se - bed
-    
-    # total_vol <- sum((h[-1] + h[-length(h)]) / 2) * dx
-    # h_under_water <- pmin(bed, 0)
-    # vol_under_water <- sum((h_under_water[-1] + h_under_water[-length(h_under_water)]) / 2) * dx
-
-    # vaf <- total_vol + (rho_w / rho_i) * vol_under_water
 
     h_per_cell <- (h[-1] + h[-length(h)]) / 2 # take height in the middle of each grid cell
     bed_per_cell <- (bed[-1] + bed[-length(bed)]) / 2
@@ -139,27 +103,9 @@ for (s in 1:n_post_samples) {
     # test <- quadrature(dx = dx, y1 = post_bed, y2 = post_se)
     vol <- sapply(1:dim(post_se)[2], function(i) quadrature(dx = dx, y1 = post_bed, y2 = post_se[, i]))
     vaf <- sapply(1:dim(post_se)[2], function(i) calc_vaf(dx = dx, bed = post_bed, se = post_se[, i]))
-    # vaf2 <- sapply(1:dim(post_se)[2], function(i) calc_vaf(dx = dx, bed = post_bed, se = post_se[, i])$vaf2)
-    
-    # if (vol[length(vol)] > vol[1]) {
-    #     warning("Warning: Ice volume is increasing over time in sample ", s, ". Check the model predictions.")
-    #     browser()
 
-    #     png("./plots/temp/ice_volume_increasing_warning.png", width = 800, height = 600)
-    #     plot(domain[n_grounded], post_se[, 1], type = "l", lty = 1, col = "lightblue",
-    #          xlab = "Distance along flowline (km)", ylab = "Surface elevation (m)",
-    #          main = paste("Posterior surface elevation samples for sample", s))
-    #     lines(domain[n_grounded], post_se[, dim(post_se)[2]], col = "blue", lwd = 2)
-    #     # matplot(domain[n_grounded], post_se, type = "l", lty = 1, col = rgb(0, 0, 1, 0.3),
-    #     #         xlab = "Distance along flowline (km)", ylab = "Surface elevation (m)",
-    #     #         main = paste("Posterior surface elevation samples for sample", s))
-    #     lines(domain[n_grounded], post_bed, col = "red", lwd = 2)
-    #     legend("topright", legend = c("Surface elevation in year 1", "Surface elevation in year 11", "Bed elevation"), col = c("lightblue", "blue", "red"), lwd = c(1, 2))
-    #     dev.off()   
-    # }
     vol_ls[[s]] <- vol
     vaf_ls[[s]] <- vaf  
-    # vaf_ls2[[s]] <- vaf2  
     
     # cat("Sample:", s, "Mean ice volume (m^2):", mean(test2) * 1e9, "\n")
 }
@@ -188,15 +134,6 @@ vaf_plot <- ggplot(data = vaf_df, aes(x = as.factor(year), y = volume)) +
   theme_bw() +
   labs(x = "Year", y = expression("Ice area above flotation (km"^2*")")) +
   theme(text = element_text(size = 19))
-
-
-# vaf_plot <- ggplot(data = vaf_df, aes(x = as.factor(year), y = volume)) +
-#       geom_boxplot() +
-#       theme_bw() +
-#     #   ylim (c(95e3, 120e3)) +
-#       labs(x = "Year", y = expression("Ice area above flotation (km"^2*")")) +
-#     #   ggtitle("Plot of \"volume\" above flotation (VAF)") + 
-#         theme(text = element_text(size = 19))
 
 png(paste0(plot_dir, "ice_vaf_boxplot_", data_date, ".png"), width = 1500, height = 600, res = 150)
 print(vaf_plot)
@@ -229,8 +166,7 @@ dev.off()
 ## Median change in VAF per year
 # median_vaf <- apply(vaf_diff, 2, median)
 
-    
-## so maybe compare the change in height to observed change in height?
+## Compare the change in height to observed change in height
 years <- ncol(surf_elev_data)
 obs_se_change <- surf_elev_data[, 2:years] - surf_elev_data[, 1:(years - 1)]
 avg_obs_se_change <- colMeans(obs_se_change, na.rm = T) #rowMeans(obs_se_change, na.rm = T)

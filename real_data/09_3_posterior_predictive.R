@@ -4,13 +4,8 @@ setwd("~/SSA_model/CNN/real_data/")
 
 library(qs)
 library(Matrix)
-# library("qlcMatrix")
-# library("fastmatrix")
-# library("expm")
 library(R.utils)
-# library("sp")
 library(fields)
-# library("tidyr")
 library(dplyr)
 library(matrixStats) # for the rowMaxs() function
 library(mvtnorm)
@@ -30,13 +25,10 @@ source("./source/get_ini_thickness.R")
 source("./source/process_sim_results.R")
 source("./source/fit_basis.R")
 source("./source/surface_elev.R")
-# source("./source/create_params.R")
-# source("./source/create_ref.R")
 source("./source/solve_ssa_nl_relax.R")
 source("./source/solve_velocity_azm.R")
 source("./source/solve_thickness.R")
 source("./source/get_surface_obs.R")
-# source("./source/simulate_bed.R")
 source("./source/simulate_friction.R")
 source("./source/azm_cond_sim.R")
 source("./source/comparison_metrics.R")
@@ -115,14 +107,7 @@ bedmachine <- qread("./data/bedmachine/flowline_bedmachine.qs")
 post_fric_samples <- qread(file = paste0(pred_output_dir, "fric_samples_real_", data_date, ".qs"))
 post_bed_samples <- qread(file = paste0(pred_output_dir, "bed_samples_real_", data_date, ".qs"))
 
-# fric_post_mean <- qread(file = paste0(pred_output_dir, "pred_fric_real_", data_date, ".qs"))
-# bed_post_mean <- qread(file = paste0(pred_output_dir, "pred_bed_real_", data_date, ".qs"))
-
 ## Compare with simulations from the prior
-# set <- sets[1]
-# setf <- formatC(set, width = 2, flag = "0")
-# prior_fric_samples <- t(qread(file = paste0("./data/training_data/friction_arr_", setf, "_", data_date, ".qs")))
-# prior_bed_samples <- t(qread(file = paste0("./data/training_data/bed_arr_", setf, "_", data_date, ".qs")))
 print("Simulating from prior...")
 set.seed(2025)
 
@@ -207,14 +192,13 @@ prior_fric_df <- data.frame(
   sample = rep(1:n_plot_samples, each = length(domain)),
   fric = as.vector(prior_fric_samples_basis[, 1:n_plot_samples])
 )
+
 post_fric_df <- data.frame(
   x = rep(domain / 1000, n_plot_samples),
   sample = rep(1:n_plot_samples, each = length(domain)),
   fric = as.vector(post_fric_samples[, 1:n_plot_samples])
 )
-# post_fric_df_sample <- post_fric_df %>% filter(sample %in% 1:n_plot_samples)
-# post_fric_df_wide <- pivot_wider(post_fric_df, names_from = sample, values_from = fric, names_prefix = "sample")
-# post_fric_df_long <- pivot_longer(post_fric_df_wide, cols = starts_with("sample"), names_to = "sample", values_to = "fric")
+
 post_fric_plot <- ggplot() +
   geom_line(data = prior_fric_df, aes(x = x, y = fric, group = sample), col = "royalblue") +
   geom_line(data = post_fric_df, aes(x = x, y = fric, group = sample), col = "red") +
@@ -271,33 +255,22 @@ post_pred <- sim_obs(
   param_list = post_param_list,
   domain = domain,
   phys_params = params,
-  years = years, # sim_beds = T,
+  years = years, 
   warmup = warmup,
-  # ini_surface = ssa_steady$current_top_surface,
-  # ini_velocity = ssa_steady$current_velocity,
   ini_surface = surf_elev_data[, 1],
   ini_velocity = vel_curr_smooth,
   vel_err_sd = vel_err_sd
-  # smb = smb_avg,
-  # basal_melt = avg_melt_rate
-  # log_transform = log_transform
 )
 
 prior_pred <- sim_obs(
   param_list = prior_param_list,
   domain = domain,
   phys_params = params,
-  years = years, # sim_beds = T,
+  years = years, 
   warmup = warmup,
-  # # ini_thickness = ssa_steady$current_thickness,
-  # ini_surface = ssa_steady$current_top_surface,
-  # ini_velocity = ssa_steady$current_velocity,
   ini_surface = surf_elev_data[, 1],
   ini_velocity = vel_curr_smooth,
   vel_err_sd = vel_err_sd
-  # smb = smb_avg,
-  # basal_melt = avg_melt_rate
-  # log_transform = log_transform
 )
 
 prior_bad_sims <- prior_pred$bad_sims
@@ -334,23 +307,6 @@ if (correct_model_discrepancy) {
     vel_discr_mat <- cbind(vel_discr_mat, vel_discr_mat[, 1])
     se_discr_mat <- cbind(se_discr_mat, se_discr_mat[, 1])
     
-    # ## Fit a spline through the avg discrepancy
-    #   library(mgcv)
-    #   spline_fit <- gam(avg_se_discr ~ s(domain, k = 20))
-    #   se_discr_smooth <- predict(spline_fit, newdata = data.frame(domain = domain))
-    #   # se_discr_smooth <- se_discr_smooth[!is.na(avg_se_discr)]
-
-    #   spline_fit <- gam(avg_vel_discr ~ s(domain, k = 20))
-    #   vel_discr_smooth <- predict(spline_fit, newdata = data.frame(domain = domain))
-
-    #   se_discr_smooth[is.na(avg_se_discr)] <- 0
-    #   vel_discr_smooth[is.na(avg_vel_discr)] <- 0
-
-    #   vel_discr_mat <- matrix(rep(vel_discr_smooth, years), nrow = length(vel_discr_smooth), ncol = years)
-    #   se_discr_mat <- matrix(rep(se_discr_smooth, years), nrow = length(se_discr_smooth), ncol = years)
-
-    # vel_discr_mat <- matrix(rep(avg_vel_discr, years), nrow = length(avg_vel_discr), ncol = years)
-    # se_discr_mat <- matrix(rep(avg_se_discr, years), nrow = length(avg_se_discr), ncol = years)
   } else {
     # use yearly discrepancy, except for the one year that was left out for validation
     # for that year, fit a regression model for each spatial location based on the previous years' discrepancy
@@ -397,10 +353,6 @@ if (correct_model_discrepancy) {
     se_discr_fin <- rep(NA, nrow(se_discr))
     non_na_locs <- which(!is.na(se_discr[, 1]))
     for (j in non_na_locs) {
-      # j <- 1
-      # vel_lm <- lm(vel_discr[j, 1:(years-1)] ~ I(2010 + 0:(years-2)))
-      # vel_pred <- predict(vel_lm, newdata = data.frame(year = 2010 + (years - 1)))
-      # vel_discr_mat[j, years] <- vel_pred
 
       se_discr_df <- data.frame(year = 1:ncol(se_discr), se = se_discr[j, ])
       se_lm <- lm(se ~ year, data = na.omit(se_discr_df))

@@ -468,9 +468,6 @@ bed_p <- ggplot(data = bed_df, aes(x = domain)) +
 bed_fric_combined <- grid.arrange(fric_p, bed_p, ncol = 2)
 ggsave(filename = paste0(plot_dir, "pred_bed_fric_real_ggplot.png"), 
        plot = bed_fric_combined, width = 16, height = 5)
-# png(filename = paste0(plot_dir, "pred_bed_fric_real_ggplot.png"), width = 2000, height = 600, res = 150)
-# 
-# dev.off()
 
 ## Plot difference between bedmachine and predicted bed
 bed_df$diff <- bed_df$pred - bed_df$bedmachine

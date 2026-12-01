@@ -4,9 +4,6 @@ setwd("~/SSA_model/CNN/sim_study/")
 
 rm(list = ls())
 
-# library(keras)
-# reticulate::use_condaenv("myenv", required = TRUE)
-# library(tensorflow)
 library(ggplot2)
 library(dplyr)
 library(abind)
@@ -14,42 +11,17 @@ library(parallel)
 library(qs)
 
 ## Flags
-# sim_beds <- T
-# output_var <- "bed" # "friction" # "grounding_line" # "bed_elevation
 save_data <- F
 standardise_output <- T
 use_missing_pattern <- T
 
-# library(tensorflow)
-# reticulate::use_condaenv("myenv", required = TRUE)
-
 source("./source/seq_mean_var.R")
 
-# # List physical devices
-# gpus <- tf$config$experimental$list_physical_devices('GPU')
-
-# if (length(gpus) > 0) {
-#   tryCatch({
-#     # Restrict TensorFlow to only allocate 4GB of memory on the first GPU
-#     tf$config$experimental$set_virtual_device_configuration(
-#       gpus[[1]],
-#       list(tf$config$experimental$VirtualDeviceConfiguration(memory_limit=4096*10))
-#     )
-    
-#     logical_gpus <- tf$config$experimental$list_logical_devices('GPU')
-    
-#     print(paste0(length(gpus), " Physical GPUs,", length(logical_gpus), " Logical GPUs"))
-#   }, error = function(e) {
-#     # Virtual devices must be set before GPUs have been initialized
-#     print(e)
-#   })
-# }
-
 ## Read data
-data_date <- "20240320" # "20220329"
+data_date <- "20240320" 
 
 arg <- commandArgs(trailingOnly = TRUE)
-sets <- 1:50 
+sets <- 1:50
 setf <- lapply(sets, function(x) formatC(x, width = 2, flag = "0"))
 # setsf <- paste0("sets", sets[1], "-", sets[lenhgth(sets)])#formatC(sets, width=2, flag="0
 
@@ -139,7 +111,6 @@ if (use_missing_pattern) {
     print(vel_st_plot)
     dev.off()
 
-    browser()
 }
 
 # compute mean and sd of surface elevation and velocity
@@ -227,42 +198,12 @@ curr_mem_usage <- sum(sapply(ls(), function(x) {
 ## Standardise input
 print("Standardising input...")
 
-# velocity_mean <- compute_mean_seq(surface_obs_arr[,,,1])
-# velocity_sd <- sqrt(compute_var_seq(surface_obs_arr[,,,1]))
 std_z <- (surface_obs_arr[, , , 1] - surf_elev_mean) / surf_elev_sd
-
-# surf_elev_mean <- compute_mean_seq(surface_obs_arr[,,,2])
-# surf_elev_sd <- sqrt(compute_var_seq(surface_obs_arr[,,,2]))
 std_u <- (surface_obs_arr[, , , 2] - velocity_mean) / velocity_sd 
 
 std_input <- abind(std_z, std_u, along = 4)
 
 rm(std_z, std_u)
-
-## Standardise output
-# print("Standardising output...")
-
-# if (output_var == "friction") {
-#     output <- basis_coefs
-# } else if (output_var == "grounding_line") {
-#     output <- drop(gl_arr)
-# } else if (output_var == "bed") {
-#     output <- basis_coefs
-# } else {
-#     stop("Invalid output_var")
-# }
-
-# output_mean <- mean(output)
-# output_sd <- sd(output)
-# std_output <- (output - output_mean) / output_sd
-
-# fric_mean <- mean(fric_basis_coefs)
-# fric_sd <- sd(fric_basis_coefs)
-# std_fric <- (fric_basis_coefs - fric_mean) / fric_sd
-
-# fric_mean <- mean(fric_basis_coefs)
-# fric_sd <- sd(fric_basis_coefs)
-# std_fric <- (fric_basis_coefs - fric_mean) / fric_sd
 
 ## Now split into train/validation/test sets (89/10/1)
 print("Splitting data into train/val/test...")

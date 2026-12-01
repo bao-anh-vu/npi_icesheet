@@ -194,10 +194,6 @@ surface_obs_arr_train <- surface_obs_arr[train_ind, , , ]
 surface_obs_arr_val <- surface_obs_arr[val_ind, , , ]
 surface_obs_arr_test <- surface_obs_arr[test_ind, , , ]
 
-# train_input <- std_input[train_ind, , , ]
-# val_input <- std_input[val_ind, , , ]
-# test_input <- std_input[test_ind, , , ]
-
 fric_basis_coefs_train <- fric_basis_coefs[train_ind, ]
 fric_basis_coefs_val <- fric_basis_coefs[val_ind, ]
 fric_basis_coefs_test <- fric_basis_coefs[test_ind, ]
@@ -266,11 +262,6 @@ test_input_scaled_z <- scale_data(surface_obs_arr_test[,,, 1], surf_elev_mean, s
 test_input_scaled_u <- scale_data(surface_obs_arr_test[,,, 2], velocity_mean, velocity_sd)
 test_input <- abind(test_input_scaled_z, test_input_scaled_u, along = 4)
 rm(test_input_scaled_z, test_input_scaled_u)
-
-# std_z <- (surface_obs_arr[, , , 1] - surf_elev_mean) / surf_elev_sd
-# std_u <- (surface_obs_arr[, , , 2] - velocity_mean) / velocity_sd 
-# std_input <- abind(std_z, std_u, along = 4)
-# rm(std_z, std_u)
 
 ## Standardise output
 if (standardise_output) {

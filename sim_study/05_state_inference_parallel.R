@@ -1,6 +1,6 @@
 ### Main file ###
 
-setwd("/home/babv971/SSA_model/CNN/simbed/")
+setwd("~/SSA_model/CNN/simbed/")
 
 rm(list = ls())
 

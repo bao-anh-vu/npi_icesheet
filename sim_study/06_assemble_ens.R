@@ -3,7 +3,7 @@
 library(abind)
 library(qs)
 
-setwd("/home/babv971/SSA_model/CNN/simbed/")
+setwd("~/SSA_model/CNN/simbed/")
 
 sets <- 1:50 # 10
 setsf <- paste0("sets", sets[1], "-", sets[length(sets)])

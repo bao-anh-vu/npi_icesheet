@@ -19,9 +19,8 @@ source("./source/surface_elev.R")
 data_date <- "20240320" # "20220329"
 
 arg <- commandArgs(trailingOnly = TRUE)
-sets <- 1#:10 #1:50 
+sets <- 1:50
 setf <- formatC(sets, width = 2, flag = "0")
-# setsf <- paste0("sets", sets[1], "-", sets[lenhgth(sets)])#formatC(sets, width=2, flag="0
 
 train_data_dir <- "./training_data"
 
@@ -77,7 +76,6 @@ df_small <- df %>% filter(year %% 5 == 0) # only plot every 5 years
 
 ice_geometry_plot <- ggplot(df_small, aes(x = x, y = z, group = year)) +
   geom_line(aes(alpha = year), color = "darkcyan") +
-#   scale_alpha(range = c(0.1, 1), guide = 'none') +
   geom_line(aes(x = x, y = z_b,  group = year, alpha = year), color = "darkcyan") +
   scale_alpha(range = c(0.1, 1), guide = 'none') +
 #   geom_hline(yintercept = 0, linetype = "dashed", color = "turquoise") +

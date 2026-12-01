@@ -1,6 +1,6 @@
 ### EnKF with state augmentation (Gillet-Chaulet 2020)
 
-setwd("/home/babv971/SSA_model/CNN/simbed/")
+setwd("~/SSA_model/CNN/simbed/")
 
 rm(list = ls())
 

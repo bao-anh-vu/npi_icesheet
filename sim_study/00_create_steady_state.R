@@ -4,7 +4,6 @@ setwd("/home/babv971/SSA_model/CNN/simbed/")
 
 rm(list = ls())
 
-# library("parallel")
 library("Matrix")
 library("qlcMatrix")
 library("fastmatrix")
@@ -13,13 +12,8 @@ library("R.utils")
 # library("sp")
 # library("fields")
 # library("tidyr")
-# library("dplyr")
-# library("ggplot2")
 library("matrixStats") # for the rowMaxs() function
 library("mvtnorm")
-# library("mvnfast")
-# library("splines")
-# library("fda")
 
 source("./source/surface_elev.R")
 source("./source/create_params.R")
@@ -28,48 +22,19 @@ source("./source/create_ref.R")
 source("./source/solve_ssa_nl.R")
 source("./source/solve_velocity_azm.R")
 source("./source/solve_thickness.R")
-# source("mvnorm_sample.R")
-# source("get_obs.R")
 source("./source/simulate_bed.R")
 source("./source/simulate_friction.R")
 source("./source/azm_cond_sim.R")
-# source("initialise_ens.R")
-# source("ssa_plot_ini_ens.R")
-# source("propagate.R")
-# source("obs_operator.R")
-# source("run_enkf.R")
-# source("run_bg_ens.R")
-# source("run_pf.R")
-# source("construct_bed_basis.R")
-# source("initialise_ice_thickness.R")
-# source("compute_block_weights.R")
-# source("create_pf_taper.R")
-# source("create_pf_smoother.R")
-
-# source("ssa_enkf_plots.R")
 
 ## Seed for generating bed
 ssa_seed <- 123
 set.seed(ssa_seed)
 
-## Some flags
-# add_process_noise <- T
-# avg_prev_velocity <- TRUE # use the ensemble mean previous velocity to compute the current velocity
-# use_ref_velocity <- F # use reference velocity as the initial previous velocity
-# use_velocity_dependent_R <- FALSE
-
 ## Presets
 data_date <- "20220329" #"20230518"
 output_date <- "20250402" #"20240518"
 rewrite_steady_state <- F
-# Ne <- 50 # Ensemble size
-# years <- 40
-# steps_per_yr <- 100
-# n_params <- 20 #number of beds
-# n_bed_obs <- 100
-# smoothing_factor <- 0.5 # for the PF
 
-# 1. Reference run
 print("Simulating ground truth...")
 
 ## Parameters
@@ -116,13 +81,6 @@ h <- H0 - (H0 - 0)/(L - 0) * x
 
 ### Initial velocity
 u <- u0 + 0.001 / params$secpera * x
-
-# ssa_steady <- create_steady_state(use_stored_steady_state = F,
-#                         add_process_noise_in_ref = F, 
-#                         rewrite_steady_state = F,
-#                         domain = x, 
-#                         friction_coef = C,
-#                         bedrock = b) 
 
 ssa_steady <- create_steady_state(use_stored_steady_state = F,
                         add_process_noise_in_ref = F, 

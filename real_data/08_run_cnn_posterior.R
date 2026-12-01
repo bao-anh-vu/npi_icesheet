@@ -32,7 +32,6 @@ if (length(gpus) > 0) {
 
 ## Flags
 rerun_cnn <- T
-# output_var <- "all" # "all" #"bed"  # "grounding_line" # "bed"
 use_missing_pattern <- T
 leave_one_out <- T
 
