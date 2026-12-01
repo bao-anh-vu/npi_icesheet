@@ -7,9 +7,9 @@ archived/
 /sim_study/.RData*
 real_data/data/
 real_data/log/
+real_data/plots/
 real_data/output/
 real_data/neural_bayes/
-real_data/plots/
 real_data/archived/
 real_data/test_scripts/
 linear_gaussian/
